@@ -60,6 +60,7 @@ function renderForm() {
 
         const label = document.createElement('label');
         label.textContent = f.label;
+        label.htmlFor = f.id;
         group.appendChild(label);
 
         if (f.t === 'sel') {
@@ -77,14 +78,15 @@ function renderForm() {
             input.type = f.t === 'number' ? 'number' : 'text';
             if (f.t === 'number') input.step = 'any';
             input.id = f.id;
-            if (f.d) input.value = f.d;
+            if (f.d !== undefined && f.d !== null) input.value = f.d;
             group.appendChild(input);
         }
 
         if (currentCategory === "Kalkulator Dasar" && f.id === "expr") {
             const toggleBtn = document.createElement('button');
             toggleBtn.className = "keypad-toggle";
-            toggleBtn.textContent = "⌨️ Numpad";
+            toggleBtn.type = "button";
+            toggleBtn.textContent = "Papan angka";
             group.appendChild(toggleBtn);
 
             const keypad = document.createElement('div');
@@ -124,13 +126,15 @@ function executeCalculation() {
         const values = {};
         fields.forEach(f => {
             const el = document.getElementById(f.id);
-            values[f.id] = f.t === 'number' ? parseFloat(el.value) : el.value;
+            if (f.t === 'number' && (el.value.trim() === '' || !Number.isFinite(Number(el.value)))) throw new Error('invalid-input');
+            values[f.id] = f.t === 'number' ? Number(el.value) : el.value;
         });
         const result = DB[currentCategory][currentFormula].calc(values);
-        DOM.output.textContent = (result === "NaN" || result === "undefined" || (typeof result === "number" && isNaN(result))) ? "ERROR: INPUT TIDAK VALID" : result;
-        DOM.output.style.color = "#10b981";
+        const invalid = result == null || (typeof result === "number" && !Number.isFinite(result)) || /(?:^|[^a-z])(?:NaN|Infinity|undefined)(?:$|[^a-z])/i.test(String(result));
+        DOM.output.textContent = invalid ? "Hasil tidak terdefinisi. Periksa nilai masukan." : String(result);
+        DOM.output.style.color = invalid ? "#ef4444" : "#10b981";
     } catch (error) {
-        DOM.output.textContent = "FATAL ERROR: SINTAKS SALAH";
+        DOM.output.textContent = "Perhitungan tidak dapat dilakukan. Periksa nilai dan format masukan.";
         DOM.output.style.color = "#ef4444";
     }
 }
